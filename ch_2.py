@@ -1,0 +1,140 @@
+#!/usr/local/bin/python3
+# -*- coding: utf-8 -*-
+
+import MAX6675 as MAX6675
+import time
+from datetime import datetime, timedelta 
+import timeit
+import Adafruit_DHT
+
+import RPi.GPIO as GPIO
+
+Pin_1 = 4 
+Pin_2 = 27
+Pin_3 = 13
+Pin_4 = 23
+
+
+Relay_Ch1 = 20
+Relay_Ch2 = 21
+Relay_Ch3 = 26
+
+
+#sensor1
+CLK_1 = 22
+CS_1 = 16
+DO1 = 24
+
+#sensor2
+CLK_2 = 12
+CS_2 = 5
+DO2 = 25
+
+#sensor3
+CLK_3 = 18
+CS_3 = 17
+DO3 = 19
+
+#c = celsius
+#f = Fahrenheit
+#k = kelvin
+units = "c"
+
+Out_Side_Pin_4 = 23
+
+
+PIN = Pin_2
+CLK = CLK_2
+CS = CS_2
+DO = DO2
+Relay_Ch = Relay_Ch2
+
+
+
+thermocouple = MAX6675.MAX6675(CLK, CS, DO, units)
+GPIO.setwarnings(False)
+GPIO.setmode(GPIO.BCM)
+
+GPIO.setup(Relay_Ch, GPIO.OUT)
+
+
+running = True
+start_time = datetime.now()
+Heat_Run_time = timedelta(0, 0, 0, 0, 0, 0)
+Heat_Flag = 1
+
+#Heat_On_time = 0
+#Heat_Off_time = 0
+#Heat_Run_time = 0
+#Heat_Flag = 0
+
+MIN_TEMP_ON = 23.00
+MIN_TEMP_OFF = 24.00
+
+temperature = 0.00
+Heat_On_time = datetime.now()
+
+
+humidity, temperature = Adafruit_DHT.read_retry(Adafruit_DHT.AM2302, PIN)
+Out_humidity, Out_temperature = Adafruit_DHT.read_retry(Adafruit_DHT.AM2302, Out_Side_Pin_4)
+temp = thermocouple.get_temp()
+
+if temperature < MIN_TEMP_ON:
+    Heat_On_time = datetime.now()
+    Heat_Flag = 1
+    print("Heat ON")
+    GPIO.output(Relay_Ch, GPIO.LOW)
+
+
+
+while(running):
+    try:
+        
+        humidity, temperature = Adafruit_DHT.read_retry(Adafruit_DHT.AM2302, PIN)
+        Out_humidity, Out_temperature = Adafruit_DHT.read_retry(Adafruit_DHT.AM2302, Out_Side_Pin_4)
+        temp = thermocouple.get_temp()
+
+        now = datetime.now()
+        current_time = now.strftime("%H:%M:%S")
+        run_time = datetime.now() - start_time
+
+
+        if humidity is not None and temperature is not None and Out_temperature is not None and Out_humidity is not None:
+             print('Temp = {0:0.1f}*C  Humidity = {1:0.1f}%, Thermo Couple = {2:0.1f}*C, Out Temp = {3:0.1f}*C,  Out Humidity = {4:0.1f}%'.format(temperature, humidity, temp, Out_temperature, Out_humidity))
+#             print('Out Temp = {0:0.1f}*C  Out Humidity = {1:0.1f}%'.format(Out_temperature, Out_humidity))
+        else:
+             print('Failed to get reading from 1. Try again!')
+             continue
+
+        if temperature < MIN_TEMP_ON and Heat_Flag == 0:
+              Heat_On_time = now
+              Heat_Flag = 1
+              print("Heat ON")
+              GPIO.output(Relay_Ch, GPIO.LOW)
+
+
+        if temperature > MIN_TEMP_OFF and Heat_Flag == 1:
+             print("Heat OFF")
+             Heat_Flag = 0
+             GPIO.output(Relay_Ch, GPIO.HIGH)
+
+        if Heat_Flag == 1:
+             Heat_Run_time =  (now - Heat_On_time) + Heat_Run_time
+
+        print('date:', current_time, ', run time:',  str(run_time).split('.', 2)[0],  ', Heat On Time: ',  str(Heat_Run_time).split('.', 2)[0])
+        #print('date:', current_time, ', run time:', '{}'.format(run_time),  ', Heat On Time: ',  '{"%H:%M:%S"}'.format(Heat_Run_time))
+
+        time.sleep(5)
+    
+        print('-----------------------')
+    except KeyboardInterrupt:
+        running = False
+        GPIO.output(Relay_Ch, GPIO.HIGH)
+    
+#    except Exception as e:
+#        running = False
+#        GPIO.output(Relay_Ch, GPIO.HIGH)
+#        print(f"Caught custom error: {e}")
+     #finally:
+        #GPIO.output(Relay_Ch, GPIO.HIGH)
+
