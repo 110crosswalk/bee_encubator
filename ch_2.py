@@ -50,6 +50,11 @@ DO = DO2
 Relay_Ch = Relay_Ch2
 
 
+HEAT_ON = GPIO.LOW
+HEAT_OFF = GPIO.HIGH
+
+#HEAT_ON = 0
+#HEAT_OFF = 1
 
 thermocouple = MAX6675.MAX6675(CLK, CS, DO, units)
 GPIO.setwarnings(False)
@@ -68,8 +73,8 @@ Heat_Flag = 1
 #Heat_Run_time = 0
 #Heat_Flag = 0
 
-MIN_TEMP_ON = 23.00
-MIN_TEMP_OFF = 24.00
+MIN_TEMP_ON = 22.00
+MIN_TEMP_OFF = 23.00
 
 temperature = 0.00
 Heat_On_time = datetime.now()
@@ -83,8 +88,10 @@ if temperature < MIN_TEMP_ON:
     Heat_On_time = datetime.now()
     Heat_Flag = 1
     print("Heat ON")
-    GPIO.output(Relay_Ch, GPIO.LOW)
-
+    GPIO.output(Relay_Ch, HEAT_ON)
+else:
+    print("Heat OFF")
+    GPIO.output(Relay_Ch, HEAT_OFF)
 
 
 while(running):
@@ -110,13 +117,13 @@ while(running):
               Heat_On_time = now
               Heat_Flag = 1
               print("Heat ON")
-              GPIO.output(Relay_Ch, GPIO.LOW)
+              GPIO.output(Relay_Ch, HEAT_ON)
 
 
         if temperature > MIN_TEMP_OFF and Heat_Flag == 1:
              print("Heat OFF")
              Heat_Flag = 0
-             GPIO.output(Relay_Ch, GPIO.HIGH)
+             GPIO.output(Relay_Ch, HEAT_OFF)
 
         if Heat_Flag == 1:
              Heat_Run_time =  (now - Heat_On_time) + Heat_Run_time
@@ -127,14 +134,17 @@ while(running):
         time.sleep(5)
     
         print('-----------------------')
+
+
     except KeyboardInterrupt:
         running = False
-        GPIO.output(Relay_Ch, GPIO.HIGH)
+        GPIO.output(Relay_Ch, HEAT_OFF)
     
-#    except Exception as e:
-#        running = False
-#        GPIO.output(Relay_Ch, GPIO.HIGH)
-#        print(f"Caught custom error: {e}")
-     #finally:
-        #GPIO.output(Relay_Ch, GPIO.HIGH)
+    except Exception as e:
+        running = False
+        GPIO.output(Relay_Ch, HEAT_OFF)
+        print(f"Caught custom error: {e}")
+
+#    finally:
+#        GPIO.output(Relay_Ch, HEAT_OFF)
 
