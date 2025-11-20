@@ -74,11 +74,13 @@ Heat_Flag = 1
 #Heat_Run_time = 0
 #Heat_Flag = 0
 
-MIN_TEMP_ON = 22.00
-MIN_TEMP_OFF = 23.00
+MIN_TEMP_ON = 23.00
+MIN_TEMP_OFF = 24.00
 
 temperature = 0.00
 Heat_On_time = datetime.now()
+Heat_On = 0
+Total_Loop = 0
 
 
 humidity, temperature = Adafruit_DHT.read_retry(Adafruit_DHT.AM2302, PIN)
@@ -93,6 +95,7 @@ if temperature < MIN_TEMP_ON:
 else:
     print("Heat OFF")
     GPIO.output(Relay_Ch, HEAT_OFF)
+    Heat_Flag = 0
 
 
 while(running):
@@ -108,7 +111,7 @@ while(running):
 
 
         if humidity is not None and temperature is not None and Out_temperature is not None and Out_humidity is not None:
-             print('Temp = {0:0.1f}*C  Humidity = {1:0.1f}%, Thermo Couple = {2:0.1f}*C, Out Temp = {3:0.1f}*C,  Out Humidity = {4:0.1f}%'.format(temperature, humidity, temp, Out_temperature, Out_humidity))
+             print('Temp={0:0.1f}*C, Humidity={1:0.1f}%, LTemp={2:0.1f}*C, OTemp={3:0.1f}*C, OHumidity={4:0.1f}%'.format(temperature, humidity, temp, Out_temperature, Out_humidity), end="")
 #             print('Out Temp = {0:0.1f}*C  Out Humidity = {1:0.1f}%'.format(Out_temperature, Out_humidity))
         else:
              print('Failed to get reading from 1. Try again!')
@@ -120,7 +123,7 @@ while(running):
              temp_avg5 =  sum(temp_list[:5]) / 5
              temp_avg15 =  sum(temp_list[:13]) / 13 
              del temp_list[0]
-             print('avg1 = {0:0.2f}*C  avg2 = {1:0.2f}*C Num = {2:0.5f}'.format(temp_avg5, temp_avg15, temp_avg5/temp_avg15))
+             print(', avg5={0:0.2f}*C, avg15={1:0.2f}*C, Num={2:0.5f}'.format(temp_avg5, temp_avg15, temp_avg5/temp_avg15), end="")
 #            print(temp_avg5, temp_avg15, temp_avg5/temp_avg15)
 
 
@@ -141,13 +144,15 @@ while(running):
 
         if Heat_Flag == 1:
              Heat_Run_time =  (now - Heat_On_time) + Heat_Run_time
+             Heat_On = Heat_On + 1
 
-        print('date:', current_time, ', run time:',  str(run_time).split('.', 2)[0],  ', Heat On Time: ',  str(Heat_Run_time).split('.', 2)[0])
+
+        print(', date:', current_time, ', run time:',  str(run_time).split('.', 2)[0],  ', Heat On/Off:', Total_Loop, '/', Heat_On)
         #print('date:', current_time, ', run time:', '{}'.format(run_time),  ', Heat On Time: ',  '{"%H:%M:%S"}'.format(Heat_Run_time))
 
+#        print('--------------', Total_Loop, '/', Heat_On, '-----------')
         time.sleep(5)
-    
-        print('-----------------------')
+        Total_Loop = Total_Loop + 1 
 
 
     except KeyboardInterrupt:
